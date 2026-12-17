@@ -1,0 +1,36 @@
+name: publish
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build (Release)
+        run: msbuild AutoShutdown/AutoShutdown.csproj /p:Configuration=Release /p:Platform=AnyCPU /m
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoShutdown
+          path: |
+            AutoShutdown/bin/Release/AutoShutdown.exe
+            AutoShutdown/bin/Release/AutoShutdown.exe.config
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$env:GITHUB_REF_NAME" AutoShutdown/bin/Release/AutoShutdown.exe AutoShutdown/bin/Release/AutoShutdown.exe.config --title "$env:GITHUB_REF_NAME" --generate-notes
