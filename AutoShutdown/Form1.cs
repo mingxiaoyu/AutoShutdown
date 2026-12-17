@@ -76,19 +76,26 @@ namespace AutoShutdown
 
         private void btnOK_Click(object sender, EventArgs e)
         {
-            string command = string.Empty;
-            var date = DateTime.Now;
+            DateTime now = DateTime.Now;
+            DateTime target;
+            string command;
             if (radioButton1.Checked)
             {
-                command = $"at  {dateTimePicker1.Value.ToString("HH:mm")}  shutdown -s ";
-                date = dateTimePicker1.Value;
+                target = now.Date + dateTimePicker1.Value.TimeOfDay;
+                if (target <= now)
+                {
+                    target = target.AddDays(1);
+                }
+                int seconds = (int)Math.Ceiling((target - now).TotalSeconds);
+                command = $"shutdown -s -t {seconds}";
             }
             else
             {
-                command = $"shutdown  -s  -t  {numericUpDown1.Value * 60} ";
-                date = DateTime.Now.AddMinutes((double)numericUpDown1.Value);
+                target = now.AddMinutes((double)numericUpDown1.Value);
+                command = $"shutdown -s -t {(int)(numericUpDown1.Value * 60)}";
             }
-            label2.Text = $"将于{date.ToString("HH:mm") }关机";
+            string day = target.Date == now.Date ? "今天" : "明天";
+            label2.Text = $"将于{day}{target:HH:mm}关机";
             ipcmd(command);
 
             WindowState = FormWindowState.Minimized;
